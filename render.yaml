@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: steernest
+    runtime: node
+    plan: free
+    buildCommand: echo "No dependencies to install"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: TZ
+        value: Europe/London
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_KEY
+        generateValue: true
