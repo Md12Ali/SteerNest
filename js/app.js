@@ -1,4 +1,5 @@
-import { INSTRUCTORS, TEST_CENTRES, PACKAGES, FAQ, DVSA, packagePrice } from './data.js';
+import { INSTRUCTORS, TEST_CENTRES, PACKAGES, FAQ, DVSA, CONTACT, packagePrice } from './data.js';
+import { initChat } from './chat.js';
 
 /* ============ API (Node backend, with offline fallback) ============ */
 const LS = 'steernest.bookings.v1';
@@ -134,7 +135,7 @@ function card(ins) {
     ${ins.featured ? '<span class="featured-flag">Featured</span>' : ''}
     <div class="card-top">${avatar(ins)}<div><h3>${esc(ins.name)}</h3><div class="meta"><span class="stars">★ ${ins.rating.toFixed(1)}</span><span>${ins.reviews} reviews</span><span>${ins.grade}</span></div></div></div>
     <div class="card-body">
-      <div class="chips"><span class="chip lime">${ins.transmission}</span><span class="chip">${ins.gender}</span>${ins.passRate ? `<span class="chip amber">${ins.passRate}% pass rate</span>` : '<span class="chip amber">New on SteerNest</span>'}</div>
+      <div class="chips"><span class="chip lime">${ins.transmission}</span><span class="chip">${ins.gender}</span>${ins.demo ? '<span class="chip demo">Demo profile</span>' : ''}${ins.passRate ? `<span class="chip amber">${ins.passRate}% pass rate</span>` : '<span class="chip amber">New on SteerNest</span>'}</div>
       <div class="card-car">${ICON.car}${ins.car.year} ${esc(ins.car.make)} ${esc(ins.car.model)} · ${ins.car.fuel}</div>
       <div class="card-car">${ICON.pin}${ins.areas.slice(0, 5).join(', ')}${ins.areas.length > 5 ? ' +' + (ins.areas.length - 5) : ''}</div>
       <div class="next">Next available: <b>${ns ? fmtSlot(ns) : 'Fully booked'}</b></div>
@@ -193,7 +194,7 @@ function viewHome() {
 
   <section class="section tight"><div class="wrap">
     <div class="cta reveal"><div><p class="kicker">Ready when you are</p><h2 style="margin-top:12px">Your first lesson is<br/>one tap away.</h2></div>
-    <div class="cta-actions"><a class="btn btn-primary" href="#/instructors">Find my instructor</a><a class="btn btn-ghost" href="#/join">I’m an instructor</a></div></div>
+    <div class="cta-actions"><a class="btn btn-primary" href="#/instructors">Find my instructor</a><button class="btn btn-ghost" data-open-chat>Ask a question</button><a class="btn btn-ghost" href="tel:${CONTACT.phoneIntl}">Call ${CONTACT.phone}</a></div></div>
   </div></section>`;
 }
 
@@ -202,7 +203,7 @@ function faqHtml() {
 }
 
 function viewFaq() {
-  return `<section class="page"><div class="wrap"><p class="kicker">Help centre</p><h1 class="h2">Frequently asked questions</h1><p class="lead">Everything about booking, prices, tests and cancellations.</p><div style="margin-top:40px">${faqHtml()}</div></div></section>`;
+  return `<section class="page"><div class="wrap"><p class="kicker">Help centre</p><h1 class="h2">Frequently asked questions</h1><p class="lead">Everything about booking, prices, tests and cancellations.</p><div style="margin-top:40px">${faqHtml()}</div><div style="max-width:860px;margin-top:24px">${helpPanel()}</div></div></section>`;
 }
 
 function viewInstructors(q) {
@@ -278,7 +279,7 @@ function viewProfile(id) {
     <div class="crumbs"><a href="#/">Home</a> / <a href="#/instructors">Instructors</a> / <span>${esc(ins.name)}</span></div>
     <div class="profile-hero reveal">
       ${avatar(ins, true)}
-      <div><div class="chips" style="margin-bottom:10px"><span class="chip lime">${ins.transmission}</span><span class="chip">${esc(ins.gradeLabel)}</span></div>
+      <div><div class="chips" style="margin-bottom:10px"><span class="chip lime">${ins.transmission}</span><span class="chip">${esc(ins.gradeLabel)}</span>${ins.demo ? '<span class="chip demo">Demo profile</span>' : ''}</div>
       <h1>${esc(ins.name)}</h1>
       <div class="meta" style="margin-top:8px;font-size:15px"><span class="stars">★ ${ins.rating.toFixed(1)}</span><span>${ins.reviews} reviews</span><span>${ins.years} yr${ins.years > 1 ? 's' : ''} teaching</span><span>${ins.languages.join(' · ')}</span></div></div>
       <div class="profile-price" style="text-align:right"><div class="price"><b style="font-size:40px">${money(ins.rate)}</b><span> /hour</span></div><button class="btn btn-primary" id="jumpBook" style="margin-top:10px">Book a lesson</button></div>
@@ -309,7 +310,7 @@ function viewProfile(id) {
         <div class="summary" id="sum"></div>
         <button class="btn btn-primary btn-block" id="toCheckout" disabled>Select a time slot</button>
         <p class="secure">${ICON.lock} Free cancellation up to 24h before</p>
-      </div></aside>
+      </div>${helpPanel()}</aside>
     </div>
   </div></section>`;
 }
@@ -587,6 +588,73 @@ function viewJoin() {
   </div></section>`;
 }
 
+function helpPanel() {
+  return `<div class="panel" style="margin-top:18px"><h2>Need help?</h2><p class="muted" style="font-size:14.5px">Our assistant answers instantly, and our team replies ${CONTACT.hours}.</p>
+    <div class="contact-strip"><button class="btn btn-primary btn-sm" data-open-chat>Chat now</button><a class="btn btn-ghost btn-sm" href="tel:${CONTACT.phoneIntl}">Call ${CONTACT.phone}</a><a class="btn btn-ghost btn-sm" href="https://wa.me/${CONTACT.whatsapp}" target="_blank" rel="noopener">WhatsApp</a></div></div>`;
+}
+
+/* ============ Admin (bookings, applications, live chat) ============ */
+const AK = 'steernest.admin';
+function viewAdmin() {
+  setTimeout(wireAdmin, 0);
+  return `<section class="page"><div class="wrap">
+    <p class="kicker">Admin</p><h1 class="h2">SteerNest dashboard</h1>
+    <form class="search" id="akForm" style="max-width:560px;margin-top:24px"><label class="search-field"><span class="sr">Admin key</span><input type="password" name="k" placeholder="Admin key" style="text-transform:none" autocomplete="current-password"/></label><button class="btn btn-primary">Open</button></form>
+    <div id="adminBody"></div></div></section>`;
+}
+
+async function wireAdmin() {
+  const f = $('#akForm'); if (!f) return;
+  let key = sessionStorage.getItem(AK) || '';
+  let tab = 'chats', data = null, conv = null, poll;
+  const call = async (path, opts = {}) => {
+    const r = await fetch('/api/admin' + path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-admin-key': key } });
+    const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Failed'); return j;
+  };
+  const fmt = (d) => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  async function load() {
+    try { data = await call(''); f.hidden = true; sessionStorage.setItem(AK, key); render(); }
+    catch (e) { $('#adminBody').innerHTML = `<p style="color:var(--red);margin-top:16px;font-weight:700">${esc(e.message)}</p>`; f.hidden = false; }
+  }
+  function render() {
+    const waiting = data.conversations.filter((c) => c.needsHuman).length;
+    const body = $('#adminBody');
+    body.innerHTML = `<div class="admin-tabs">${[['chats', `Live chat${waiting ? ` (${waiting} waiting)` : ''}`], ['bookings', `Bookings (${data.bookings.length})`], ['apps', `Instructor applications (${data.applications.length})`]].map(([t, l]) => `<button data-t="${t}" class="${tab === t ? 'on' : ''}">${l}</button>`).join('')}<button id="refresh">↻ Refresh</button><span class="muted" style="align-self:center;font-size:13px">Storage: ${esc(data.storage)}</span></div><div id="tabBody"></div>`;
+    $$('[data-t]', body).forEach((b) => b.onclick = () => { tab = b.dataset.t; render(); });
+    $('#refresh').onclick = load;
+    const tb = $('#tabBody');
+    if (tab === 'bookings') {
+      tb.innerHTML = data.bookings.length ? `<div class="table-wrap"><table><thead><tr><th>Ref</th><th>Lesson</th><th>Instructor</th><th>Learner</th><th>Package</th><th>Status</th></tr></thead><tbody>${data.bookings.map((b) => `<tr><td>${esc(b.id)}</td><td>${fmtSlot(b.slots[0])}</td><td>${esc(byId(b.instructorId)?.name || b.instructorId)}</td><td><b>${esc(b.name)}</b><br/><span class="muted">${esc(b.email)} · ${esc(b.phone)}<br/>${esc(b.pickup)}</span></td><td>${b.hours}h · ${money(b.price)}</td><td><span class="status ${b.status === 'cancelled' ? 'cancel' : ''}">${b.status}</span></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><h3>No bookings yet</h3></div>';
+    } else if (tab === 'apps') {
+      tb.innerHTML = data.applications.length ? `<div class="table-wrap"><table><thead><tr><th>Name</th><th>Contact</th><th>Grade</th><th>Areas</th><th>Rate</th><th>Car</th><th>Sent</th></tr></thead><tbody>${data.applications.map((a) => `<tr><td><b>${esc(a.name)}</b></td><td class="muted">${esc(a.email)}<br/>${esc(a.phone)}</td><td>${esc(a.grade)} · ${esc(a.transmission)}</td><td>${esc(a.areas)}</td><td>${a.rate ? money(a.rate) : ''}</td><td>${esc(a.car)}</td><td class="muted">${fmt(a.createdAt)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><h3>No applications yet</h3></div>';
+    } else {
+      tb.innerHTML = `<div class="admin-chat"><div class="conv-list">${data.conversations.length ? data.conversations.map((c) => `<button class="conv ${conv === c.id ? 'on' : ''}" data-c="${esc(c.id)}"><b><span>${esc(c.name || 'Visitor ' + c.id.slice(-4))}</span>${c.needsHuman ? '<span class="flag">Needs reply</span>' : ''}</b><span>${esc(c.last || '')}</span><span>${fmt(c.updatedAt)} · ${c.count} msgs</span></button>`).join('') : '<div class="empty">No chats yet</div>'}</div>
+        <div class="admin-thread"><div class="chat-log" id="aLog"><p class="muted">Select a conversation</p></div>
+        <form class="chat-form" id="aForm"><input placeholder="Reply as SteerNest team…" ${conv ? '' : 'disabled'}/><button aria-label="Send">→</button></form></div></div>`;
+      $$('[data-c]', tb).forEach((b) => b.onclick = () => { conv = b.dataset.c; render(); });
+      if (conv) openConv();
+    }
+  }
+  async function openConv() {
+    clearInterval(poll);
+    const draw = async () => {
+      const el = $('#aLog'); if (!el) return clearInterval(poll);
+      const { messages } = await call('/chats/' + conv);
+      el.innerHTML = messages.map((m) => `<div class="msg ${m.role === 'user' ? 'bot' : m.role === 'agent' ? 'user' : 'agent'}"><small>${m.role === 'user' ? 'Customer' : m.role === 'agent' ? 'You' : 'AI assistant'} · ${fmt(m.at)}</small><p>${esc(m.text).replace(/\n/g, '<br>')}</p></div>`).join('');
+      el.scrollTop = el.scrollHeight;
+    };
+    await draw(); poll = setInterval(draw, 6000);
+    $('#aForm').onsubmit = async (e) => {
+      e.preventDefault(); const i = e.target.querySelector('input'); const t = i.value.trim(); if (!t) return;
+      i.value = ''; await call(`/chats/${conv}/reply`, { method: 'POST', body: JSON.stringify({ message: t }) }); await draw();
+      const c = data.conversations.find((x) => x.id === conv); if (c) c.needsHuman = false;
+    };
+  }
+  f.onsubmit = (e) => { e.preventDefault(); key = new FormData(f).get('k'); load(); };
+  if (key) load();
+  addEventListener('hashchange', () => clearInterval(poll), { once: true });
+}
+
 function viewNotFound() {
   return `<section class="page"><div class="wrap"><div class="empty" style="margin-top:40px"><h3>Page not found</h3><p>That road doesn’t exist. <a href="#/" style="color:var(--lime)">Back home</a></p></div></div></section>`;
 }
@@ -615,6 +683,7 @@ function route() {
     case 'pricing': html = viewPricing(); break;
     case 'join': html = viewJoin(); break;
     case 'faq': html = viewFaq(); break;
+    case 'admin': html = viewAdmin(); break;
     default: html = viewNotFound();
   }
   app.innerHTML = html;
@@ -672,6 +741,7 @@ addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY 
 addEventListener('hashchange', route);
 route();
 updateCount();
+initChat();
 
 // Load the 3D scene without blocking the rest of the site
 import('./scene.js')

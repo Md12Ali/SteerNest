@@ -1,5 +1,15 @@
-// SteerNest — demo data (instructors, test centres, pricing rules)
+// SteerNest — site data (instructors, test centres, pricing rules)
+// Profiles marked demo: true are made-up placeholders, not real people.
 // Replace with a real database/API when you add a backend.
+
+// Customer contact details shown on the site and used by the chat assistant
+export const CONTACT = {
+  phone: '07476 283894',
+  phoneIntl: '+447476283894',
+  whatsapp: '447476283894',
+  email: 'hello@steernest.co.uk',
+  hours: 'Mon–Sat 8am–8pm',
+};
 
 export const DVSA = {
   testWeekday: 62,
@@ -79,6 +89,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'sarah-mitchell',
+    demo: true, // placeholder profile — replace with a real instructor
     name: 'Sarah Mitchell',
     gender: 'Female',
     grade: 'ADI',
@@ -106,6 +117,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'kwame-boateng',
+    demo: true, // placeholder profile — replace with a real instructor
     name: 'Kwame Boateng',
     gender: 'Male',
     grade: 'ADI',
@@ -133,6 +145,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'priya-shah',
+    demo: true, // placeholder profile — replace with a real instructor
     name: 'Priya Shah',
     gender: 'Female',
     grade: 'ADI',
@@ -161,6 +174,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'james-oconnor',
+    demo: true, // placeholder profile — replace with a real instructor
     name: "James O'Connor",
     gender: 'Male',
     grade: 'ADI',
@@ -188,6 +202,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'fatima-begum',
+    demo: true, // placeholder profile — replace with a real instructor
     name: 'Fatima Begum',
     gender: 'Female',
     grade: 'ADI',
@@ -214,6 +229,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'daniel-reyes',
+    demo: true, // placeholder profile — replace with a real instructor
     name: 'Daniel Reyes',
     gender: 'Male',
     grade: 'ADI',
@@ -240,6 +256,7 @@ export const INSTRUCTORS = [
   },
   {
     id: 'emma-clarke',
+    demo: true, // placeholder profile — replace with a real instructor
     name: 'Emma Clarke',
     gender: 'Female',
     grade: 'ADI',
